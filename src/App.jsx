@@ -1,11 +1,12 @@
-// App shell: Student Portal SSO, Header with Quick Guide, 2h Notification Banner, Scenario Bar, 5 Tabs + Guide
-import React, { useReducer, useState, useEffect } from 'react';
-import { DEMO_USER, PORTAL_DIRECTORY, DAILY_GP_CAP } from './data.js';
+// App shell: Student Portal SSO (auto class-year detection), Header with clickable Spend GP pill, AI Assistant, 6 Tabs + Guide
+import React, { useReducer, useState, useEffect, useMemo } from 'react';
+import { DEMO_USER, PORTAL_DIRECTORY, DEPARTMENTS, DAILY_GP_CAP } from './data.js';
 import {
   calculateGPBalance,
   calculateTodayEarnedGP,
   getTier,
   formatCountdown,
+  parseStudentAcademicProfile,
 } from './logic.js';
 import { createInitialState, appReducer } from './store.js';
 import { Icon, Button, BottomNav } from './ui.jsx';
@@ -14,13 +15,25 @@ import Check from './Check.jsx';
 import QuickGuide from './QuickGuide.jsx';
 import Food from './Food.jsx';
 import Circular from './Circular.jsx';
+import Rewards from './Rewards.jsx';
 import Impact from './Impact.jsx';
+import Chatbot from './Chatbot.jsx';
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, undefined, () => createInitialState(false));
   const [portalId, setPortalId] = useState('20230418');
   const [portalPassword, setPortalPassword] = useState('campus2026');
+  const [customDept, setCustomDept] = useState('Software Engineering');
   const [loginError, setLoginError] = useState('');
+
+  // AI Chatbot modal state
+  const [chatOpen, setChatOpen] = useState(false);
+  const [pendingChatPrompt, setPendingChatPrompt] = useState(null);
+
+  const openChatWithPrompt = (promptText) => {
+    setPendingChatPrompt(promptText || null);
+    setChatOpen(true);
+  };
 
   // Live 1-second tick for the 2-minute presence check countdown
   useEffect(() => {
@@ -41,6 +54,24 @@ export default function App() {
   const gpBalance = calculateGPBalance(state.ledger);
   const todayGP = calculateTodayEarnedGP(state.ledger);
   const tier = getTier(gpBalance);
+  const userProfile = useMemo(() => parseStudentAcademicProfile(state.user), [state.user]);
+
+  // Live preview of class year while typing Student ID on Login screen
+  const loginIdPreview = useMemo(() => {
+    const clean = portalId.trim();
+    const match = PORTAL_DIRECTORY.find(
+      (u) => u.studentId === clean || u.email.toLowerCase() === clean.toLowerCase()
+    );
+    if (match) {
+      const p = parseStudentAcademicProfile(match);
+      return match.name + ' · ' + p.yearLabelEn + ' · ' + match.department;
+    }
+    if (/^20[1-2][0-9]{5}$/.test(clean)) {
+      const p = parseStudentAcademicProfile({ studentId: clean, department: customDept });
+      return 'Detected: ' + p.yearLabelEn + ' · ' + customDept;
+    }
+    return null;
+  }, [portalId, customDept]);
 
   const handlePortalLogin = (e) => {
     e.preventDefault();
@@ -60,11 +91,26 @@ export default function App() {
       return;
     }
 
+    // Support any 8-digit Student ID starting with 2018-2026 so class year can be tested freely
+    if (/^20[1-2][0-9]{5}$/.test(raw)) {
+      setLoginError('');
+      dispatch({
+        type: 'LOGIN',
+        user: {
+          studentId: raw,
+          name: 'Student #' + raw.slice(-4),
+          email: 's' + raw + '@campus.edu',
+          department: customDept,
+        },
+      });
+      return;
+    }
+
     if (raw.toLowerCase().endsWith('.edu') && raw.includes('@')) {
       const localName = raw
         .split('@')[0]
         .replace(/[._-]+/g, ' ')
-        .replace(/w/g, (c) => c.toUpperCase());
+        .replace(/\b\w/g, (c) => c.toUpperCase());
       setLoginError('');
       dispatch({
         type: 'LOGIN',
@@ -72,13 +118,13 @@ export default function App() {
           studentId: '2026' + Math.floor(1000 + Math.random() * 8999),
           name: localName || 'Campus Student',
           email: raw.toLowerCase(),
-          department: 'Software Engineering',
+          department: customDept,
         },
       });
       return;
     }
 
-    setLoginError('Use a Student ID (e.g. 20230418, 20230512) or a valid .edu email.');
+    setLoginError('Use an 8-digit Student ID (e.g. 20260114, 20250512, 20230418) or a .edu email.');
   };
 
   // ---- STUDENT PORTAL SSO LOGIN SCREEN ----
@@ -99,15 +145,35 @@ export default function App() {
           <form onSubmit={handlePortalLogin} className="space-y-3">
             <div>
               <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                Student ID or .edu Email
+                Student ID (auto-detects class year) or .edu Email
               </label>
               <input
                 type="text"
                 value={portalId}
                 onChange={(e) => setPortalId(e.target.value)}
-                placeholder="20230418 or name@campus.edu"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#166534]"
+                placeholder="20260114, 20250512, 20240609, 20230418"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#166534] tabular-nums"
               />
+              {loginIdPreview && (
+                <div className="mt-1.5 px-2.5 py-1 rounded-lg bg-[#F7FAF7] border border-[#22C55E]/30 text-[10px] font-semibold text-[#166534]">
+                  {loginIdPreview}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                Department (for custom IDs)
+              </label>
+              <select
+                value={customDept}
+                onChange={(e) => setCustomDept(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#166534]"
+              >
+                {DEPARTMENTS.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -132,22 +198,28 @@ export default function App() {
 
           <div className="relative flex items-center py-0.5">
             <div className="flex-grow border-t border-slate-200" />
-            <span className="mx-3 text-[10px] font-medium uppercase text-slate-400">or quick demo</span>
+            <span className="mx-3 text-[10px] font-medium uppercase text-slate-400">or quick class demo</span>
             <div className="flex-grow border-t border-slate-200" />
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full py-2.5"
-            onClick={() => dispatch({ type: 'LOGIN', user: DEMO_USER })}
-          >
-            One-Click Demo Login (Ali Yilmaz · SE)
-          </Button>
-
-          <p className="text-[10px] text-center text-slate-400">
-            Demo IDs: 20230418 (SE) · 20230512 (CE) · 20230609 (EE)
-          </p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {PORTAL_DIRECTORY.map((u) => {
+              const p = parseStudentAcademicProfile(u);
+              return (
+                <button
+                  key={u.studentId}
+                  type="button"
+                  onClick={() => dispatch({ type: 'LOGIN', user: u })}
+                  className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#166534] hover:bg-[#F7FAF7] text-left transition cursor-pointer"
+                >
+                  <div className="text-[11px] font-bold text-slate-900 truncate">{u.name}</div>
+                  <div className="text-[10px] text-[#166534] font-semibold tabular-nums">
+                    {p.yearLabelEn} · #{u.studentId.slice(0, 4)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     );
@@ -171,14 +243,14 @@ export default function App() {
                     {tier.name}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-500 truncate flex items-center gap-1.5">
-                  <span>{state.user.department} · #{state.user.studentId}</span>
+                <div className="text-[10.5px] text-slate-500 truncate flex items-center gap-1.5">
+                  <span>{userProfile.yearLabelEn} · {state.user.department} · #{state.user.studentId}</span>
                   <button
                     type="button"
                     onClick={() => dispatch({ type: 'LOGOUT' })}
-                    className="text-slate-400 hover:text-slate-700 underline cursor-pointer"
+                    className="text-slate-400 hover:text-slate-700 underline cursor-pointer shrink-0"
                   >
-                    Sign out
+                    Out
                   </button>
                 </div>
               </div>
@@ -192,20 +264,40 @@ export default function App() {
                 }
                 title="Quick Guide"
                 className={
-                  'px-2 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ' +
+                  'p-1.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center transition cursor-pointer ' +
                   (state.activeTab === 'guide'
                     ? 'bg-[#166534] text-white border-[#166534]'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-[#166534]')
                 }
               >
-                <Icon name="guide" className="w-3.5 h-3.5" />
-                <span>Guide</span>
+                <Icon name="guide" className="w-4 h-4" />
               </button>
 
-              <div className="text-right pl-1 tabular-nums">
-                <div className="text-sm font-extrabold text-[#166534] leading-tight">{gpBalance} GP</div>
-                <div className="text-[10px] text-slate-400">{todayGP}/{DAILY_GP_CAP} today</div>
-              </div>
+              {/* Clickable GP Balance -> Opens GP Rewards Store */}
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_TAB', tab: 'rewards' })}
+                title="Open GP Rewards Store"
+                className={
+                  'px-2.5 py-1 rounded-xl border text-right tabular-nums transition cursor-pointer ' +
+                  (state.activeTab === 'rewards'
+                    ? 'bg-[#166534] text-white border-[#166534]'
+                    : 'bg-[#F7FAF7] text-[#166534] border-[#22C55E]/40 hover:border-[#166534]')
+                }
+              >
+                <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
+                  <Icon name="gift" className="w-3 h-3" />
+                  <span>{gpBalance} GP</span>
+                </div>
+                <div
+                  className={
+                    'text-[9px] font-semibold ' +
+                    (state.activeTab === 'rewards' ? 'text-emerald-100' : 'text-slate-500')
+                  }
+                >
+                  Spend · {todayGP}/{DAILY_GP_CAP}
+                </div>
+              </button>
             </div>
           </div>
 
@@ -245,7 +337,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Live 2-Hour Presence Notification Alert Banner (visible on any tab while 02:00 timer ticks) */}
+        {/* Live 2-Hour Presence Notification Alert Banner */}
         {state.presenceCheck.active && state.activeTab !== 'check' && (
           <div className="mx-4 mt-3 bg-amber-50 border border-[#F59E0B] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs animate-fade-up">
             <div className="flex items-center gap-2 min-w-0">
@@ -295,14 +387,43 @@ export default function App() {
         )}
 
         {/* Active Tab Content */}
-        <main className="flex-1 px-4 pt-4 pb-24">
+        <main className="flex-1 px-4 pt-4 pb-28">
           {state.activeTab === 'energy' && <Energy state={state} dispatch={dispatch} />}
           {state.activeTab === 'check' && <Check state={state} dispatch={dispatch} />}
           {state.activeTab === 'food' && <Food state={state} dispatch={dispatch} />}
-          {state.activeTab === 'circular' && <Circular state={state} dispatch={dispatch} />}
-          {state.activeTab === 'impact' && <Impact state={state} />}
-          {state.activeTab === 'guide' && <QuickGuide dispatch={dispatch} />}
+          {state.activeTab === 'circular' && (
+            <Circular state={state} dispatch={dispatch} onAskAI={openChatWithPrompt} />
+          )}
+          {state.activeTab === 'rewards' && <Rewards state={state} dispatch={dispatch} />}
+          {state.activeTab === 'impact' && <Impact state={state} dispatch={dispatch} />}
+          {state.activeTab === 'guide' && (
+            <QuickGuide dispatch={dispatch} onOpenAI={() => openChatWithPrompt(null)} />
+          )}
         </main>
+
+        {/* Floating AI Campus Assistant Button */}
+        <div className="fixed bottom-20 inset-x-0 z-30 pointer-events-none">
+          <div className="max-w-md mx-auto px-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => openChatWithPrompt(null)}
+              className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#166534] hover:bg-[#14532d] text-white text-xs font-bold shadow-lg border border-emerald-700/60 transition active:scale-95 cursor-pointer"
+            >
+              <Icon name="sparkles" className="w-4 h-4 text-emerald-200" />
+              <span>AI Assistant</span>
+            </button>
+          </div>
+        </div>
+
+        {/* AI Chatbot Drawer */}
+        <Chatbot
+          isOpen={chatOpen}
+          onClose={() => setChatOpen(false)}
+          state={state}
+          dispatch={dispatch}
+          pendingPrompt={pendingChatPrompt}
+          onConsumePrompt={() => setPendingChatPrompt(null)}
+        />
 
         {/* Bottom Navigation */}
         <BottomNav

@@ -1,4 +1,4 @@
-// Central useReducer store: GP ledger, floor occupancy, 2h check countdown, Food/Circular & Scenarios
+// Central useReducer store: GP ledger, GP Rewards vouchers, floor occupancy, 2h check countdown, Food/Circular & Scenarios
 import {
   DEMO_USER,
   INITIAL_DESKS,
@@ -7,9 +7,11 @@ import {
   INITIAL_CIRCULAR_ITEMS,
   INITIAL_LEDGER,
   CHECK_COUNTDOWN_SECONDS,
+  GP_REWARDS,
 } from './data.js';
 import {
   applyLedgerTransaction,
+  calculateGPBalance,
   calcKwh,
   calcFloorOccupancy,
   floorLock,
@@ -33,12 +35,13 @@ export function createInitialState(loggedIn = false, user = DEMO_USER) {
   return {
     loggedIn,
     user,
-    activeTab: 'energy', // energy | check | food | circular | impact | guide
+    activeTab: 'energy', // energy | check | food | circular | impact | rewards | guide
     activeScenario: null, // null | 'A' | 'B'
     toast: null,
 
     // GP Ledger (balance is always computed as sum of deltas)
     ledger: INITIAL_LEDGER.map((tx) => ({ ...tx })),
+    redeemedVouchers: [],
 
     // Energy State
     desks: INITIAL_DESKS.map((d) => ({ ...d })),
@@ -167,6 +170,61 @@ export function appReducer(state, action) {
         ...createInitialState(true, state.user),
         toast: { type: 'info', text: 'Demo reset to initial seed state.' },
       };
+
+    // ---- GP REWARDS / SPEND GP ACTIONS ----
+    case 'REDEEM_REWARD': {
+      const reward = GP_REWARDS.find((r) => r.id === action.rewardId);
+      if (!reward) return state;
+      const currentBalance = calculateGPBalance(state.ledger);
+      if (currentBalance < reward.cost) {
+        return {
+          ...state,
+          toast: {
+            type: 'error',
+            text: 'Not enough GP (' + currentBalance + '/' + reward.cost + ' GP). Earn more via Eco Breaks, Food, or Circular!',
+          },
+        };
+      }
+
+      const code = 'INC-' + Math.floor(1000 + Math.random() * 8999);
+      const res = applyLedgerTransaction(state.ledger, {
+        refId: 'redeem-' + reward.id + '-' + Date.now() + '-' + code,
+        label: 'Redeemed: ' + reward.title,
+        delta: -reward.cost,
+      });
+
+      const voucher = {
+        id: 'vch-' + Date.now(),
+        code,
+        rewardId: reward.id,
+        title: reward.title,
+        category: reward.category,
+        location: reward.location,
+        cost: reward.cost,
+        redeemedAt: nowTime(),
+        used: false,
+      };
+
+      return {
+        ...state,
+        ledger: res.ledger,
+        redeemedVouchers: [voucher, ...state.redeemedVouchers],
+        toast: {
+          type: 'success',
+          text: 'Redeemed ' + reward.title + ' (-' + reward.cost + ' GP)! QR Voucher ' + code + ' ready.',
+        },
+      };
+    }
+
+    case 'MARK_VOUCHER_USED': {
+      return {
+        ...state,
+        redeemedVouchers: state.redeemedVouchers.map((v) =>
+          v.id === action.voucherId ? { ...v, used: true } : v
+        ),
+        toast: { type: 'info', text: 'QR Voucher scanned & marked as used at campus kiosk.' },
+      };
+    }
 
     // ---- ENERGY ACTIONS ----
     case 'SET_FLOOR':
@@ -492,7 +550,6 @@ export function appReducer(state, action) {
 
     // ---- 2-HOUR PRESENCE CHECK & 2-MINUTE COUNTDOWN ACTIONS ----
     case 'TRIGGER_2H_CHECK': {
-      // Ensure an active checked-in session exists so the 2-hour demo works smoothly in 1 click
       let session = state.activeSession;
       let desks = state.desks;
 

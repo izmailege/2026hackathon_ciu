@@ -78,6 +78,49 @@ export function Icon({ name, className = 'w-4 h-4' }) {
       </svg>
     );
   }
+  if (name === 'gift') {
+    return (
+      <svg {...p}>
+        <rect x="3" y="8" width="18" height="4" rx="1" />
+        <path d="M12 8v13" />
+        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+        <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+      </svg>
+    );
+  }
+  if (name === 'sparkles') {
+    return (
+      <svg {...p}>
+        <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+      </svg>
+    );
+  }
+  if (name === 'send') {
+    return (
+      <svg {...p}>
+        <path d="m22 2-7 20-4-9-9-4Z" />
+        <path d="M22 2 11 13" />
+      </svg>
+    );
+  }
+  if (name === 'graduation') {
+    return (
+      <svg {...p}>
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    );
+  }
+  if (name === 'ticket') {
+    return (
+      <svg {...p}>
+        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+        <path d="M13 5v2" />
+        <path d="M13 17v2" />
+        <path d="M13 11v2" />
+      </svg>
+    );
+  }
   if (name === 'lock') {
     return (
       <svg {...p}>
@@ -206,13 +249,14 @@ export function BottomNav({ activeTab, onSelect, hasActiveCheck }) {
     { id: 'check', label: 'Check', icon: 'clock', alert: hasActiveCheck },
     { id: 'food', label: 'Food', icon: 'food' },
     { id: 'circular', label: 'Circular', icon: 'circular' },
+    { id: 'rewards', label: 'Spend GP', icon: 'gift' },
     { id: 'impact', label: 'Impact', icon: 'impact' },
   ];
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
       <div className="max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200/80 pointer-events-auto shadow-[0_-4px_16px_rgba(15,23,42,0.04)]">
-        <div className="grid grid-cols-5 px-1.5 py-1.5">
+        <div className="grid grid-cols-6 px-1 py-1.5">
           {tabs.map((t) => {
             const active = activeTab === t.id;
             return (
@@ -220,12 +264,12 @@ export function BottomNav({ activeTab, onSelect, hasActiveCheck }) {
                 key={t.id}
                 onClick={() => onSelect(t.id)}
                 className={
-                  'relative py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors cursor-pointer ' +
+                  'relative py-2 rounded-xl flex flex-col items-center justify-center gap-1 text-[9.5px] font-semibold transition-colors cursor-pointer ' +
                   (active ? 'text-[#166534] bg-[#F7FAF7]' : 'text-slate-400 hover:text-slate-700')
                 }
               >
                 {active && (
-                  <span className="absolute top-0.5 w-5 h-0.5 rounded-full bg-[#166534]" />
+                  <span className="absolute top-0.5 w-4 h-0.5 rounded-full bg-[#166534]" />
                 )}
                 <div className="relative">
                   <Icon name={t.icon} className="w-4 h-4" />
@@ -236,7 +280,7 @@ export function BottomNav({ activeTab, onSelect, hasActiveCheck }) {
                     <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-[#EF4444]" />
                   )}
                 </div>
-                <span>{t.label}</span>
+                <span className="truncate max-w-full px-0.5">{t.label}</span>
               </button>
             );
           })}

@@ -1,8 +1,8 @@
-// Impact tab: Before vs After metrics with Simulated Estimate badges, expandable Assumptions, GP Ledger & Limitations
+// Impact tab: Before vs After metrics with Simulated Estimate badges, expandable Assumptions, GP Ledger & Spend CTA
 import React, { useMemo, useState } from 'react';
-import { calculateImpact, calculateTodayEarnedGP } from './logic.js';
+import { calculateImpact, calculateTodayEarnedGP, calculateGPBalance } from './logic.js';
 import { DAILY_GP_CAP } from './data.js';
-import { Card, SimBadge } from './ui.jsx';
+import { Card, Button, SimBadge } from './ui.jsx';
 
 function MetricRow({ label, before, after, savedLabel, assumption }) {
   const [open, setOpen] = useState(false);
@@ -48,12 +48,30 @@ function MetricRow({ label, before, after, savedLabel, assumption }) {
   );
 }
 
-export default function Impact({ state }) {
+export default function Impact({ state, dispatch }) {
   const impact = useMemo(() => calculateImpact(state), [state]);
   const todayEarned = useMemo(() => calculateTodayEarnedGP(state.ledger), [state.ledger]);
+  const gpBalance = useMemo(() => calculateGPBalance(state.ledger), [state.ledger]);
 
   return (
     <div className="space-y-4 animate-fade-up">
+      {/* Quick Spend GP Banner */}
+      <Card className="bg-[#F7FAF7] border-[#22C55E]/40 flex items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-bold text-slate-900">Your Green Points: {gpBalance} GP</div>
+          <p className="text-[11px] text-slate-600">
+            Redeem for free coffee, cafeteria discounts, library prints & tree planting.
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          className="shrink-0"
+          onClick={() => dispatch({ type: 'SET_TAB', tab: 'rewards' })}
+        >
+          Spend GP →
+        </Button>
+      </Card>
+
       {/* Student Impact */}
       <Card className="space-y-1">
         <div className="flex items-center justify-between mb-2">
@@ -146,7 +164,7 @@ export default function Impact({ state }) {
           Limitations & Disclosure
         </h3>
         <p className="text-xs text-slate-600 leading-relaxed">
-          This prototype runs entirely in-browser without physical smart-desk power relays, BMS/HVAC controls, cafeteria tray scales, or live university push/SSO servers. All electrical switching, 2-hour notifications, QR verifications, and 1,000-student projections are <strong>Simulated Estimates</strong> designed to validate UX and constraint rules prior to a hardware pilot.
+          This prototype runs entirely in-browser without physical smart-desk power relays, BMS/HVAC controls, cafeteria tray scales, or live university push/SSO servers. All electrical switching, 2-hour notifications, QR verifications, AI recommendations, and 1,000-student projections are <strong>Simulated Estimates</strong> designed to validate UX and constraint rules prior to a hardware pilot.
         </p>
       </Card>
     </div>

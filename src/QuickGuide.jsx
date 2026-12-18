@@ -1,13 +1,13 @@
-// Quick Guide page: 4-step student walkthrough, GP rules cheat sheet, interactive demo shortcuts
+// Quick Guide page: 5-step student walkthrough, GP earn/spend rules, interactive demo shortcuts
 import React from 'react';
 import { Card, Button, SimBadge, Icon } from './ui.jsx';
 
-export default function QuickGuide({ dispatch }) {
+export default function QuickGuide({ dispatch, onOpenAI }) {
   const steps = [
     {
       num: '01',
-      title: 'Student Portal Sign-In',
-      desc: 'Log in with your Student ID or .edu email. Your department is fetched automatically to support smart floor allocation.',
+      title: 'Student Portal Sign-In & Class Detection',
+      desc: 'Log in with your Student ID (e.g. 2026xxxx = 1st Year, 2023xxxx = 4th Year). Your department and class year are parsed automatically.',
       actionLabel: null,
     },
     {
@@ -26,10 +26,17 @@ export default function QuickGuide({ dispatch }) {
     },
     {
       num: '04',
-      title: 'Circular Campus Exchange',
-      desc: 'Borrow or lend textbooks, calculators, chargers, and dorm lamps via QR Pick Up & Return to save money, cut CO2, and earn Green Points.',
+      title: 'Circular Sharing + AI Course Compatibility',
+      desc: 'Every book and study item is scored (0–100%) against your class year and department curriculum. Borrow via QR Pick Up & Return to save TL and CO2.',
       actionLabel: 'Open Circular Tab',
       onAction: () => dispatch({ type: 'SET_TAB', tab: 'circular' }),
+    },
+    {
+      num: '05',
+      title: 'Spend GP Rewards & AI Campus Assistant',
+      desc: 'Redeem earned Green Points for free coffee, 50% off cafeteria trays, library printing, or campus trees. Ask the floating AI Assistant about occupancy, books, or campus hours anytime.',
+      actionLabel: 'Open GP Store',
+      onAction: () => dispatch({ type: 'SET_TAB', tab: 'rewards' }),
     },
   ];
 
@@ -39,7 +46,7 @@ export default function QuickGuide({ dispatch }) {
     { action: 'Full Eco Break / 80% Portion / Lender', delta: '+15 GP', positive: true },
     { action: 'QR Check-Out / Rescued Meal / Scale <=15%', delta: '+10 GP', positive: true },
     { action: 'Quick Break / 2h Check Confirm / Borrower', delta: '+5 GP', positive: true },
-    { action: 'No-Show (Desk released at 0W)', delta: '-5 GP', positive: false },
+    { action: 'Redeem Campus Perks (Coffee, Meals, Print)', delta: '-25 to -100 GP', positive: false },
     { action: 'Overtime / 2h Timeout / Scale >15%', delta: '-10 GP', positive: false },
   ];
 
@@ -61,16 +68,16 @@ export default function QuickGuide({ dispatch }) {
         </div>
         <h2 className="text-lg font-bold tracking-tight text-white">Welcome to InCampus</h2>
         <p className="text-xs text-emerald-50/95 leading-relaxed">
-          One campus ecosystem connecting smart library electricity, zero-waste dining, and peer reuse through verified Green Points.
+          One campus ecosystem connecting smart library electricity, zero-waste dining, AI-matched peer reuse, and spendable Green Point rewards.
         </p>
       </div>
 
-      {/* Interactive 90-Second Demo Shortcuts */}
+      {/* Interactive Demo Shortcuts */}
       <Card className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">90-Second Demo Launcher</h3>
-            <p className="text-[11px] text-slate-500">Jump straight to any key jury moment</p>
+            <h3 className="text-sm font-bold text-slate-900">Quick Feature Launcher</h3>
+            <p className="text-[11px] text-slate-500">Jump straight to any key flow</p>
           </div>
           <SimBadge />
         </div>
@@ -90,23 +97,23 @@ export default function QuickGuide({ dispatch }) {
           </Button>
           <Button
             variant="dark"
-            onClick={() => dispatch({ type: 'APPLY_SCENARIO_B', targetTab: 'food' })}
+            onClick={() => dispatch({ type: 'SET_TAB', tab: 'rewards' })}
           >
-            3. Scenario B (15m)
+            3. Spend GP Store
           </Button>
           <Button
-            variant="ghost"
-            onClick={() => dispatch({ type: 'SET_TAB', tab: 'impact' })}
+            variant="secondary"
+            onClick={onOpenAI}
           >
-            4. Impact Summary
+            4. Open AI Chatbot
           </Button>
         </div>
       </Card>
 
-      {/* 4-Step Guide */}
+      {/* 5-Step Guide */}
       <Card className="space-y-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          How It Works in 4 Steps
+          How It Works in 5 Steps
         </h3>
         <div className="divide-y divide-slate-100">
           {steps.map((s) => (
