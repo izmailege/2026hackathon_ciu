@@ -21,8 +21,7 @@ This repository contains both the initial hackathon prototype (**v1.0**) and my 
 | **Circular Sharing** | Basic peer-to-peer item list with QR Pick Up & Return | Expanded textbook catalog with **AI Course Compatibility scoring (0–100%)**, visual match bars, course-relevance filtering, and sort-by-match ranking |
 | **Campus Assistant** | Static Quick Guide only | Added a floating **Live AI Campus Assistant (`src/Chatbot.jsx`)** wired to real-time app state for book matching, floor occupancy, cafeteria queues, GP spending, and campus hours |
 
-> **Note:** The attached 2-page technical report documents the baseline **v1.0** hackathon architecture and mathematical model; **v2.0** builds directly on top of that foundation.
-
+**Attribution & Scope:** The baseline **v1.0** hackathon prototype was co-built with the hackathon team (with a PR submitted to the team repository); **v2.0** (GP Rewards Store, Student ID class-year detection, AI course compatibility, and live AI Assistant) was independently developed and documented here.
 ## Run Locally
 
 ```bash
