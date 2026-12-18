@@ -10,6 +10,18 @@ One unified mobile-first student portal connecting **Smart Campus Energy**, **Ze
 - **Circular Sharing + AI Course Compatibility (`src/Circular.jsx`):** Automatically parses the student's **class year (1st–4th Year)** from their Student ID (e.g., `2026xxxx` → 1st Year, `2023xxxx` → 4th Year) and scores every textbook & study item (`0–100%`) against their semester curriculum.
 - **GP Rewards Store (`src/Rewards.jsx`):** Spend earned Green Points on free campus coffee, 50% off cafeteria trays, 20 free library prints, extended circular loans, priority study rooms, or planting a campus tree—complete with simulated QR vouchers and append-only ledger auditing.
 - **AI Campus Assistant (`src/Chatbot.jsx`):** Floating English AI assistant connected to live app state. Answers questions about your class year & course-matched books, live library floor occupancy, cafeteria queues, where to spend GP, and general campus hours.
+## Version History: v1 (Hackathon Prototype) vs. v2 (Extended Release)
+
+This repository contains both the initial hackathon prototype (**v1.0**) and my independently developed extended version (**v2.0**).
+
+| Area | v1.0 — Initial Hackathon Prototype | v2.0 — Independent Extended Release |
+| --- | --- | --- |
+| **Green Points (GP) Economy** | Earn-only GP ledger with daily cap (60 GP/day) and tier badges | Added a full **GP Rewards Store (`src/Rewards.jsx`)** to redeem points on 8 campus perks (coffee, cafeteria discounts, library printing, tree planting, etc.) with simulated QR vouchers (`INC-XXXX`) |
+| **Student Portal & Profile** | Static Student ID / `.edu` demo login with department lookup | Automatic **class-year detection (1st–4th Year)** parsed directly from Student ID (e.g., `2026xxxx` → 1st Year, `2023xxxx` → 4th Year) mapped to department semester curricula |
+| **Circular Sharing** | Basic peer-to-peer item list with QR Pick Up & Return | Expanded textbook catalog with **AI Course Compatibility scoring (0–100%)**, visual match bars, course-relevance filtering, and sort-by-match ranking |
+| **Campus Assistant** | Static Quick Guide only | Added a floating **Live AI Campus Assistant (`src/Chatbot.jsx`)** wired to real-time app state for book matching, floor occupancy, cafeteria queues, GP spending, and campus hours |
+
+> **Note:** The attached 2-page technical report documents the baseline **v1.0** hackathon architecture and mathematical model; **v2.0** builds directly on top of that foundation.
 
 ## Run Locally
 
